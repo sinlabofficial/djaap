@@ -3,11 +3,9 @@
 Status: reference baseline | Updated: 2026-08-12
 
 Dokumen ini menjelaskan model mental, boundary, aliran request, dan keputusan
-arsitektur djaapp. Detail perintah ada di
-[`docs/toolchain-and-commands.md`](../toolchain-and-commands.md), sedangkan
-prosedur produksi ada di
-[`docs/platform-runtime-deployment.md`](../platform-runtime-deployment.md) dan
-[`docs/operations-runbook-and-observability.md`](../operations-runbook-and-observability.md).
+arsitektur djaapp. Lihat [perintah dan toolchain](../repository-checks.md)
+untuk cek repo dan [panduan deployment](../deployment-baseline.md) untuk
+urutan rilis produksi.
 
 ## Ringkasan arsitektur
 

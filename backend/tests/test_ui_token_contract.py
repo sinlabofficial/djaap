@@ -22,7 +22,7 @@ def test_ui_tokens_match_design_system_contract():
 
 
 def test_component_contract_exposes_catalog_and_accessibility_baseline():
-    catalog = (ROOT / "docs" / "guides" / "frontend-component-catalog.md").read_text()
+    catalog = (ROOT / "docs/frontend-components.md").read_text()
     components = (ROOT / "frontend" / "layouts" / "_components.html").read_text()
 
     for component in (

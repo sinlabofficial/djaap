@@ -1,11 +1,15 @@
 # Stage 1: Build Node assets
-FROM node:22-alpine AS build-node
+FROM node:22-alpine AS node-dependencies
 
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
+FROM node-dependencies AS build-node
 COPY ui/ ./ui/
+COPY frontend/ ./frontend/
+COPY backend/templates/ ./backend/templates/
+COPY backend/apps/ ./backend/apps/
 RUN npm run tailwind-build
 
 # Stage 2: Build Python dependencies

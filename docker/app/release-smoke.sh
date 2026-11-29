@@ -88,7 +88,14 @@ for _ in $(seq 1 30); do
         health="$(docker inspect --format '{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$container")"
         case "$health" in
             healthy)
-                echo "release smoke passed: image=$image uid=$runtime_uid liveness=/dashboard/login/"
+                if ! css="$(curl --connect-timeout 1 --max-time 5 --fail --silent \
+                    "http://127.0.0.1:${port}/static/bundles/main.css")" ||
+                    [[ "$css" != *'.max-w-\[1440px\]'* || "$css" != *'.sm\:grid-cols-2'* ]]; then
+                    echo "release smoke failed: runtime CSS lacks dashboard or Domain App utilities" >&2
+                    web_diagnostics
+                    exit 1
+                fi
+                echo "release smoke passed: image=$image uid=$runtime_uid liveness=/dashboard/login/ CSS=ok"
                 exit 0
                 ;;
         esac

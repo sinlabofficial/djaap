@@ -8,8 +8,8 @@ HTMX, Alpine.js, TailwindCSS, PostgreSQL, Docker, authentication, RBAC,
 audit logging, optional REST integration, and a replaceable Domain App
 example.
 
-Panduan berbahasa Indonesia:
-[Pengembangan aplikasi dengan djaapp](docs/guides/pengembangan-aplikasi.md).
+Panduan arsitektur berbahasa Indonesia:
+[Arsitektur djaapp](docs/architecture/starterkit-architecture.md).
 
 ## What djaapp provides
 
@@ -117,20 +117,23 @@ Clone the repository and initialize the development environment:
     git clone <repository-url>
     cd <repository-directory>
     just init
-    just create-test-user
+    just createsuperuser
     just run-local
 
-Open:
-
-    http://127.0.0.1:8000/dashboard/login/
+Open `http://127.0.0.1:8000/dashboard/login/`. If an older installation used
+`create-test-user`, disable that account or replace its password before using
+the installation on a shared network. Removing the command does not change
+accounts already stored in the database.
 
 For a Docker-based development environment:
 
     just init
     just run
 
-The Docker development stack starts PostgreSQL, Django, and Tailwind watch
-mode. Redis, Celery, and a scheduler are not required by the baseline.
+The Docker development stack runs PostgreSQL, Django, and a Tailwind watcher.
+The watcher installs dependencies in its image and writes CSS to a volume
+Django reads. Editing a template or a file in `ui/` does not require rebuilding
+the image. Redis, Celery, and a scheduler are not required by the baseline.
 
 For Tailwind watch mode outside the full Docker stack:
 
@@ -184,8 +187,8 @@ authentication, authorization, validation, and audit rules as the dashboard.
     just parity-check        Verify toolchain/documentation parity
     just clean               Remove generated local artifacts
 
-Read docs/toolchain-and-commands.md for the authoritative command and version
-contract.
+See [Repository checks and toolchain](docs/repository-checks.md) for the
+command and version contract.
 
 ## Key URLs
 
@@ -227,13 +230,8 @@ The production reference uses an external PostgreSQL database and a serve-only
 web startup process. It does not run migrations automatically on every web
 startup.
 
-The release flow is:
-
-    just check-deploy
-    just prod-build
-    just deploy-migrate
-    just deploy
-
+Follow the [production deployment baseline](docs/deployment-baseline.md) for
+release order, backup, and recovery checks.
 
 ## Contributing
 

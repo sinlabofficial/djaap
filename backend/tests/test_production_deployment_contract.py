@@ -27,8 +27,12 @@ def test_justfile_exposes_release_operations_and_full_deploy_check():
     justfile = (ROOT / "Justfile").read_text()
 
     assert "deploy-migrate:" in justfile
-    assert "{{docker_compose}} -f compose.prod.yaml run --rm --no-deps web python manage.py migrate --noinput" in justfile
-    assert "{{docker_compose}} -f compose.prod.yaml run --rm --no-deps web python manage.py createcachetable" in justfile
+    command = (
+        "{{docker_compose}} -f compose.prod.yaml run --rm --no-deps web "
+        "python backend/manage.py"
+    )
+    assert f"{command} migrate --noinput" in justfile
+    assert f"{command} createcachetable" in justfile
     assert "createcachetable || true" not in justfile[justfile.index("deploy-migrate:") : justfile.index("# Validate production readiness")]
     check_deploy = justfile[justfile.index("check-deploy:") :]
     assert "{{manage}} check --deploy" in check_deploy

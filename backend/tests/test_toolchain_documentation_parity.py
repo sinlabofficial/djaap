@@ -1,16 +1,18 @@
 import re
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[2]
 JUSTFILE = ROOT / "Justfile"
+CHECKS_DOC = ROOT / "docs/repository-checks.md"
+DEPLOYMENT_DOC = ROOT / "docs/deployment-baseline.md"
 CANONICAL_DOCS = [
     ROOT / "README.md",
     ROOT / "AGENTS.md",
     ROOT / "CONTRIBUTING.md",
-    ROOT / "docs" / "release-gate.md",
-    ROOT / "docs" / "platform-runtime-deployment.md",
-    ROOT / "docs" / "operations-runbook-and-observability.md",
-    ROOT / "docs" / "toolchain-and-commands.md",
+    CHECKS_DOC,
+    DEPLOYMENT_DOC,
 ]
 
 
@@ -20,19 +22,20 @@ def test_node_22_is_declared_across_toolchain_surfaces():
     compose = (ROOT / "compose.yaml").read_text()
     dockerfile = (ROOT / "docker/app/Dockerfile").read_text()
     workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+
     assert '"node": ">=22 <23"' in package
     assert '"node": ">=22 <23"' in package_lock
-    assert "node:22-alpine" in compose
-    assert "node:22-alpine" in dockerfile
+    assert "target: node-dependencies" in compose
+    assert "FROM node:22-alpine AS node-dependencies" in dockerfile
     assert 'node-version: "22"' in workflow
+    assert "Node.js | 22" in CHECKS_DOC.read_text()
+    assert "node:20" not in compose + dockerfile + workflow
     for path in CANONICAL_DOCS:
         docs = path.read_text()
         assert "22 or newer" not in docs, path
         if "Node" in docs or "node" in docs:
             assert "Node 22" in docs or "Node.js 22" in docs or "Node.js | 22" in docs, path
         assert "node:20" not in docs, path
-    assert "Node.js | 22" in (ROOT / "docs/toolchain-and-commands.md").read_text()
-    assert "node:20" not in compose + dockerfile + workflow
 
 
 def test_python_and_database_versions_are_consistent():
@@ -41,14 +44,21 @@ def test_python_and_database_versions_are_consistent():
     dockerfile = (ROOT / "docker/app/Dockerfile").read_text()
     workflow = (ROOT / ".github/workflows/ci.yml").read_text()
     compose = (ROOT / "compose.yaml").read_text()
-    contract = (ROOT / "docs/toolchain-and-commands.md").read_text()
 
     assert python_version == "3.14"
-    assert "requires-python = \">=3.14\"" in pyproject
+    assert 'requires-python = ">=3.14"' in pyproject
     assert "FROM python:3.14-slim" in dockerfile
     assert 'python-version: "3.14"' in workflow
-    assert "PostgreSQL | 16" in contract
+    assert "PostgreSQL | 16" in CHECKS_DOC.read_text()
     assert "postgres:16-alpine" in compose
+
+
+def test_ci_caches_uv_dependencies_only_with_setup_uv():
+    workflow = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+    steps = {step["name"]: step for step in workflow["jobs"]["test"]["steps"]}
+
+    assert steps["Install uv"]["with"]["enable-cache"] is True
+    assert steps["Set up Python"]["with"].get("cache") != "uv"
 
 
 def test_documented_commands_exist_as_just_recipes():
@@ -61,19 +71,16 @@ def test_documented_commands_exist_as_just_recipes():
     assert documented <= recipes
 
 
-def test_canonical_docs_classify_external_operations_and_release_order():
-    contract = (ROOT / "docs/toolchain-and-commands.md").read_text()
-    deployment = (ROOT / "docs/platform-runtime-deployment.md").read_text()
-
-    assert "external task adapter required" in contract
-    assert "deployment-platform responsibilities" in contract
+def test_deployment_order_keeps_backup_and_migrations_before_web():
+    deployment = DEPLOYMENT_DOC.read_text().split("## Release order", 1)[1]
     order = [
         "`just check-deploy`",
+        "backup checkpoint",
         "`just prod-build`",
         "`just deploy-migrate`",
-        "start the web process",
-        "run the unauthenticated web health probe",
-        "monitor logs and error rates",
+        "`just deploy`",
+        "GET /dashboard/login/",
+        "Monitor logs and error rates",
     ]
     positions = [deployment.index(item) for item in order]
     assert positions == sorted(positions)
@@ -81,10 +88,12 @@ def test_canonical_docs_classify_external_operations_and_release_order():
 
 def test_canonical_markdown_links_resolve_locally():
     markdown_files = [
-        ROOT / "README.md",
-        ROOT / "AGENTS.md",
-        ROOT / "CONTRIBUTING.md",
-        *ROOT.glob("docs/**/*.md"),
+        *CANONICAL_DOCS,
+        ROOT / "docs/code-conventions.md",
+        ROOT / "docs/frontend-components.md",
+        *ROOT.glob("docs/adr/*.md"),
+        *ROOT.glob("docs/agents/*.md"),
+        *ROOT.glob("docs/architecture/*.md"),
     ]
     link_pattern = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 
@@ -100,69 +109,30 @@ def test_canonical_markdown_links_resolve_locally():
     assert not missing, "Broken local Markdown links:\n" + "\n".join(missing)
 
 
-def test_operations_runbook_covers_recovery_and_external_evidence_boundary():
-    runbook = (ROOT / "docs/operations-runbook-and-observability.md").read_text()
-    deployment = (ROOT / "docs/platform-runtime-deployment.md").read_text()
-
-    required_sections = [
-        "## Monitoring signals",
-        "## Incident response",
-        "## Backup and restore",
-        "## Rollback",
-        "## Recovery verification record",
-    ]
-    for section in required_sections:
-        assert section in runbook
-    for phrase in [
-        "`GET /dashboard/login/`",
-        "does not prove database",
-        "write readiness",
-        "production credentials",
-        "isolated target",
-        "irreversible or incompatible",
-        "forward fix",
-        "stabilization window",
-        "external process",
-        "redaction and retention",
-    ]:
-        assert phrase in runbook
-    recovery_contract = runbook[runbook.index("## Backup and restore") :]
-    backup_checkpoint = recovery_contract.index("backup checkpoint")
-    deploy_migrate = recovery_contract.index("`just deploy-migrate`")
-    assert backup_checkpoint < deploy_migrate
-    recovery_checks = [
-        "database connectivity",
-        "migration consistency",
-        "application boot",
-        "unauthenticated health probe",
-        "authorization",
-        "stabilization window",
-    ]
-    recovery_positions = [recovery_contract.index(item) for item in recovery_checks]
-    assert recovery_positions == sorted(recovery_positions)
-    assert "backup checkpoint" in deployment
-    assert "Operations Runbook and Observability Contract" in deployment
-
-
-def test_release_gate_requires_operational_handoff_evidence():
-    gate = (ROOT / "docs/release-gate.md").read_text()
+def test_deployment_baseline_covers_operational_handoff_and_recovery():
+    deployment = " ".join(DEPLOYMENT_DOC.read_text().split())
     for phrase in [
         "backup checkpoint",
-        "restore-drill",
+        "restore-drill result",
         "rollback compatibility decision",
         "monitoring owner",
+        "does not prove database write readiness",
+        "isolated target",
+        "forward fix",
         "recovery verification record",
-        "do not prove external worker liveness",
+        "database connectivity, migration consistency, application boot",
+        "health probe, authorization",
+        "stabilization window",
     ]:
-        assert phrase in gate
+        assert phrase in deployment
+    assert "do not prove external worker liveness" in CHECKS_DOC.read_text()
 
 
 def test_release_verification_contract_matches_runtime_surfaces():
     justfile = JUSTFILE.read_text()
     smoke = (ROOT / "docker/app/release-smoke.sh").read_text()
     dockerfile = (ROOT / "docker/app/Dockerfile").read_text()
-    deployment = (ROOT / "docs/platform-runtime-deployment.md").read_text()
-    runbook = (ROOT / "docs/operations-runbook-and-observability.md").read_text()
+    contract = CHECKS_DOC.read_text()
     workflow = (ROOT / ".github/workflows/ci.yml").read_text()
     startup = (ROOT / "docker/app/start-prod.sh").read_text()
 
@@ -180,14 +150,11 @@ def test_release_verification_contract_matches_runtime_surfaces():
     assert "disposable PostgreSQL did not become ready" in smoke
     assert "database_diagnostics" in smoke
     assert "web_diagnostics" in smoke
-    assert "GET /dashboard/login/" in runbook
     assert "/dashboard/login/" in smoke
     assert "/dashboard/login/" in dockerfile
     assert "exec gunicorn" in startup
-    assert "release-container-smoke" in deployment
-    assert "release-migration-readiness" in deployment
-    assert "production credentials" in runbook
-    assert "worker" in runbook
+    assert "release-container-smoke" in contract
+    assert "release-migration-readiness" in contract
     assert "Smoke test production runtime image" in workflow
     assert "DATABASE_URL=sqlite:////tmp/djaapp-release-verification.sqlite3" in workflow
     verify = justfile[justfile.index("verify:") : justfile.index("# Run tests quickly")]

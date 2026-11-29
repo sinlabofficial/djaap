@@ -221,8 +221,8 @@ prod-config:
 
 # Run one-time release operations from the built production image.
 deploy-migrate:
-    {{docker_compose}} -f compose.prod.yaml run --rm --no-deps web python manage.py migrate --noinput
-    {{docker_compose}} -f compose.prod.yaml run --rm --no-deps web python manage.py createcachetable
+    {{docker_compose}} -f compose.prod.yaml run --rm --no-deps web python backend/manage.py migrate --noinput
+    {{docker_compose}} -f compose.prod.yaml run --rm --no-deps web python backend/manage.py createcachetable
 
 # Validate production readiness without deploying or changing the database.
 check-deploy:
@@ -261,10 +261,6 @@ update:
 # Create an interactive superuser. Never use a default production password.
 createsuperuser:
     {{manage}} createsuperuser
-
-# Create the documented development-only test user.
-create-test-user:
-    {{manage}} create_test_user
 
 # Create cache table for production
 createcachetable:
