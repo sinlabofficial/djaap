@@ -11,9 +11,8 @@ Thank you for your interest in contributing! This document provides guidelines f
    and starts local PostgreSQL
 5. Run `just verify` to execute the same core checks used before pull requests
 
-Production monitoring, incident response, backup/restore, rollback, and
-recovery verification follow the [Operations Runbook and Observability
-Contract](docs/operations-runbook-and-observability.md).
+For release order and operational evidence, see the
+[production deployment baseline](docs/deployment-baseline.md).
 
 ## Code Style
 

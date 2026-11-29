@@ -25,6 +25,8 @@ services:
     command: python backend/manage.py runserver 0.0.0.0:8000
     volumes:
       - ./backend:/app/backend
+      - ./frontend:/app/frontend:ro
+      - css_bundles:/app/dist/bundles:ro
     ports:
       - "8000:8000"
     environment:
@@ -39,14 +41,18 @@ services:
         condition: service_healthy
 
   tailwind:
-    image: node:22-alpine
-    working_dir: /app
+    build:
+      context: .
+      dockerfile: docker/app/Dockerfile
+      target: node-dependencies
     command: npm run tailwind-watch
     volumes:
-      - ./ui:/app/ui
-      - ./dist:/app/dist
-      - ./package.json:/app/package.json
-      - ./node_modules:/app/node_modules
+      - ./ui:/app/ui:ro
+      - ./frontend:/app/frontend:ro
+      - ./backend/templates:/app/backend/templates:ro
+      - ./backend/apps:/app/backend/apps:ro
+      - css_bundles:/app/dist/bundles
 
 volumes:
   postgres_data:
+  css_bundles:

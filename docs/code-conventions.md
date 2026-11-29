@@ -184,9 +184,9 @@ class Invoice(models.Model):
 
 ## 6. Selectors
 
-Untuk pembagian tanggung jawab validation antara forms, serializers, services,
-models, webhook, dan task, gunakan
-[`docs/guides/data-validation.md`](guides/data-validation.md).
+Validasi input berada pada adapter; validasi bisnis berada pada service.
+Lihat [aturan data dan transaksi](../AGENTS.md#data-transaction-and-side-effect-rules)
+untuk pembagian tanggung jawab.
 
 Selector adalah read boundary. Selector boleh mengembalikan QuerySet untuk
 pagination, atau DTO sederhana untuk read model.
@@ -302,6 +302,8 @@ def invoice_submit(*, invoice_id, actor):
 ## 9. Dashboard frontend
 
 Stack dashboard adalah Django Templates, HTMX, Alpine.js, dan TailwindCSS.
+Lihat [katalog komponen dashboard](frontend-components.md) sebelum membuat
+varian baru.
 
 ### Do
 

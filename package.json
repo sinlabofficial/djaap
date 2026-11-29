@@ -7,7 +7,7 @@
   },
   "scripts": {
     "tailwind-build": "tailwindcss -i ./ui/main.css -o ./dist/bundles/main.css --minify",
-    "tailwind-watch": "tailwindcss -i ./ui/main.css -o ./dist/bundles/main.css --watch",
+    "tailwind-watch": "tailwindcss -i ./ui/main.css -o ./dist/bundles/main.css --watch=always",
     "prototype:mobile": "python3 -m http.server 4173 --directory artifacts/prototypes"
   },
   "devDependencies": {
