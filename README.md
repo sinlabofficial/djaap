@@ -124,13 +124,22 @@ Open:
 
     http://127.0.0.1:8000/dashboard/login/
 
+To run Django on a different host port, pass it as a positional argument:
+
+    just run-local 8002
+
+Open `http://127.0.0.1:8002/dashboard/login/` instead.
+
 For a Docker-based development environment:
 
-    just init
     just run
 
-The Docker development stack starts PostgreSQL, Django, and Tailwind watch
-mode. Redis, Celery, and a scheduler are not required by the baseline.
+Compose starts PostgreSQL, runs pending migrations in a one-off `migrate`
+service, and only then starts Django. You do not need `just init` to prepare
+its database. If migrations fail, inspect `docker compose logs migrate`.
+The Tailwind watcher uses host Node dependencies (`just install`); it is not
+required to serve the login page. Redis, Celery, and a scheduler are not
+required by the baseline.
 
 For Tailwind watch mode outside the full Docker stack:
 
@@ -168,8 +177,8 @@ authentication, authorization, validation, and audit rules as the dashboard.
 ## Daily commands
 
     just init                 Install and initialize dependencies
-    just run-local            Run local Django development server
-    just run                  Run Docker Compose development stack
+    just run-local 8002       Run local Django on port 8002 (default: 8000)
+    just run                  Migrate and run the Docker Compose dev stack
     just verify               Run the standard verification gate
     just test-fast            Run the fast test suite
     just test-integration     Run integration tests
