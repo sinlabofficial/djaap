@@ -1,3 +1,20 @@
+x-django: &django
+  build:
+    context: .
+    dockerfile: docker/app/Dockerfile
+    target: runtime
+    args:
+      UV_EXTRAS: "${UV_EXTRAS:-}"
+  volumes:
+    - ./backend:/app/backend
+  environment:
+    DEBUG: "True"
+    SECRET_KEY: "dev-secret-key"
+    DATABASE_URL: "postgres://postgres:postgres@db:5432/django_db"
+    DATABASE_CONN_MAX_AGE: "60"
+    DJANGO_ENV: "development"
+    ALLOWED_HOSTS: "localhost,127.0.0.1,testserver"
+
 services:
   db:
     image: postgres:16-alpine
@@ -10,33 +27,28 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "django_db"]
       interval: 5s
       timeout: 5s
       retries: 5
 
-  web:
-    build:
-      context: .
-      dockerfile: docker/app/Dockerfile
-      target: runtime
-      args:
-        UV_EXTRAS: "${UV_EXTRAS:-}"
-    command: python backend/manage.py runserver 0.0.0.0:8000
-    volumes:
-      - ./backend:/app/backend
-    ports:
-      - "8000:8000"
-    environment:
-      DEBUG: "True"
-      SECRET_KEY: "dev-secret-key"
-      DATABASE_URL: "postgres://postgres:postgres@db:5432/django_db"
-      DATABASE_CONN_MAX_AGE: "60"
-      DJANGO_ENV: "development"
-      ALLOWED_HOSTS: "localhost,127.0.0.1,testserver"
+  migrate:
+    <<: *django
+    command: python backend/manage.py migrate --noinput
+    healthcheck:
+      disable: true
     depends_on:
       db:
         condition: service_healthy
+
+  web:
+    <<: *django
+    command: python backend/manage.py runserver 0.0.0.0:8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
   tailwind:
     image: node:22-alpine

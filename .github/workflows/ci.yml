@@ -74,3 +74,6 @@ jobs:
 
       - name: Smoke test production runtime image
         run: bash docker/app/release-smoke.sh djaapp:ci
+
+      - name: Smoke test development startup on an empty PostgreSQL database
+        run: bash docker/app/dev-smoke.sh
